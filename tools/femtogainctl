@@ -8,7 +8,7 @@
 #   femtogainctl prefix              show the configured PREFIX
 #   femtogainctl prefix NEW:PFX:     set a new PREFIX (and restart if running)
 #   femtogainctl chname              show the channel names (CH1..CH4)
-#   femtogainctl chname <ch> <NAME>  rename one channel; PV = <PREFIX><NAME>Gain (restarts the IOC)
+#   femtogainctl chname <ch> <NAME>  rename one channel; PV = <PREFIX><NAME>GainValue (restarts the IOC)
 #   femtogainctl chname <N1> <N2> <N3> <N4>   set all four names at once (e.g. to swap)
 #   femtogainctl config              print ioc.conf
 #   femtogainctl pvs                 list PV names for the current PREFIX
@@ -73,7 +73,7 @@ gain_code() { # "3" -> 3 ; "1e6" / "E6" / "1e6V/A" -> 3 ; fails outside 0-6
 chan_table() {  # one line per channel: gain, pin readback, V/A, overload, latch
     local p i n pvs=() v f; p=$(prefix)
     for i in 1 2 3 4; do n=$(ch_name $i)
-        pvs+=("${p}${n}Gain" "${p}${n}Gain-RB" "${p}${n}Overload" "${p}${n}OverloadLatch"); done
+        pvs+=("${p}${n}GainValue" "${p}${n}Gain-RB" "${p}${n}Overload" "${p}${n}OverloadLatch"); done
     mapfile -t v < <(caget -t -w 2 "${pvs[@]}" 2>/dev/null)
     if [ ${#v[@]} -ne 16 ]; then
         echo "  (no response from the channel PVs — IOC still starting?)"; return 1; fi
@@ -150,7 +150,7 @@ cmd_gain() {
     i=$(ch_index "$1")    || { echo "error: channel must be 1-4 or one of: $(ch_usage) (got '$1')" >&2; exit 2; }
     code=$(gain_code "$2") || { echo "error: gain must be a code 0-6 or 1e3..1e9 V/A (got '$2'); code 7 is not defined on the DLPCA-200" >&2; exit 2; }
     p=$(prefix); n=$(ch_name "$i")
-    caput -n -t -w 2 "${p}${n}Gain" "$code" >/dev/null
+    caput -n -t -w 2 "${p}${n}GainValue" "$code" >/dev/null
     sleep 0.3
     rb=$(caget -t -n -w 2 "${p}${n}Gain-RB")
     echo "CH$i ($n): gain ${GAIN_STR[$code]} = 1e$((code+3)) V/A (code $code), pin readback code $rb"
@@ -195,7 +195,7 @@ cmd_chname() {
     local p i; p=$(prefix)
     if [ $# -eq 0 ]; then
         printf "  %-3s %-17s %s\n" CH NAME "GAIN PV"
-        for i in 1 2 3 4; do printf "  %-3s %-17s %s\n" "$i" "$(ch_name $i)" "${p}$(ch_name $i)Gain"; done
+        for i in 1 2 3 4; do printf "  %-3s %-17s %s\n" "$i" "$(ch_name $i)" "${p}$(ch_name $i)GainValue"; done
         return
     fi
     local new=()
@@ -228,7 +228,7 @@ USAGE
         [ "${new[$i]}" = "$(ch_name $i)" ] || { echo "CH$i: $(ch_name $i)  ->  ${new[$i]}"; }
     done
     for i in 1 2 3 4; do conf_set "CH${i}_NAME" "${new[$i]}"; done
-    echo "PV names change with the channel names (e.g. ${p}${new[1]}Gain). Clients must use the new names."
+    echo "PV names change with the channel names (e.g. ${p}${new[1]}GainValue). Clients must use the new names."
     if active; then
         echo "restarting $SVC (all gains return to the start-up gain) ..."; systemctl restart $SVC; sleep 4; cmd_chname
     else
@@ -520,14 +520,14 @@ cmd_test() {
         read -r -p "Continue? [y/N] " yn; [[ "$yn" =~ ^[Yy] ]] || { echo aborted; exit 1; }
     fi
     local orig=() rbpvs=()
-    for i in 1 2 3 4; do n=$(ch_name $i); orig[$i]=$(caget -t -n -w 2 "${p}${n}Gain"); rbpvs+=("${p}${n}Gain-RB"); done
-    restore() { local k; for k in 1 2 3 4; do caput -n -t -w 2 "${p}$(ch_name $k)Gain" "${orig[$k]}" >/dev/null 2>&1 || true; done; }
+    for i in 1 2 3 4; do n=$(ch_name $i); orig[$i]=$(caget -t -n -w 2 "${p}${n}GainValue"); rbpvs+=("${p}${n}Gain-RB"); done
+    restore() { local k; for k in 1 2 3 4; do caput -n -t -w 2 "${p}$(ch_name $k)GainValue" "${orig[$k]}" >/dev/null 2>&1 || true; done; }
     trap 'restore; echo "interrupted — original gains restored"; exit 130' INT TERM
     printf "%-4s %-5s %-5s %-5s %-3s %-3s %-3s %-4s %-7s %s\n" CH NAME CODE GAIN G2 G1 G0 RB OTHERS RESULT
     for i in 1 2 3 4; do
         n=$(ch_name $i)
         for code in 0 1 2 3 4 5 6; do
-            caput -n -t -w 2 "${p}${n}Gain" $code >/dev/null; sleep 0.3
+            caput -n -t -w 2 "${p}${n}GainValue" $code >/dev/null; sleep 0.3
             read -r g0 g1 g2 <<< "$(caget -t -n -w 2 "${p}${n}G0-RB" "${p}${n}G1-RB" "${p}${n}G2-RB" | tr '\n' ' ')"
             mapfile -t rbs < <(caget -t -n -w 2 "${rbpvs[@]}")
             others=same
@@ -539,7 +539,7 @@ cmd_test() {
                && [ "${rbs[$((i-1))]}" = "$code" ] && [ "$others" = same ]; then r=OK; else r=FAIL; fail=1; fi
             printf "%-4s %-5s %-5s %-5s %-3s %-3s %-3s %-4s %-7s %s\n" "$i" "$n" "$code" "${GAIN_STR[$code]}" "$g2" "$g1" "$g0" "${rbs[$((i-1))]}" "$others" "$r"
         done
-        caput -n -t -w 2 "${p}${n}Gain" "${orig[$i]}" >/dev/null; sleep 0.3
+        caput -n -t -w 2 "${p}${n}GainValue" "${orig[$i]}" >/dev/null; sleep 0.3
     done
     trap - INT TERM
     restore; sleep 0.3

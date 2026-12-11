@@ -104,7 +104,7 @@ def net_info():
 
 
 CH_DEFAULT = ("Io", "It", "If", "Ir")
-CH_FIELDS = ("Gain", "Gain-RB", "Overload", "OverloadLatch", "OverloadCount")
+CH_FIELDS = ("GainValue", "Gain-RB", "Overload", "OverloadLatch", "OverloadCount")
 _net_cache = {"t": 0.0, "v": {}}
 
 
@@ -134,7 +134,7 @@ def status():
         "service": svc,
         "heartbeat": v[pvs[0]],
         "channels": [{"ch": i + 1, "name": n,
-                      "gain": v[f"{p}{n}Gain"], "gain_rb": v[f"{p}{n}Gain-RB"],
+                      "gain": v[f"{p}{n}GainValue"], "gain_rb": v[f"{p}{n}Gain-RB"],
                       "ovl": v[f"{p}{n}Overload"], "latch": v[f"{p}{n}OverloadLatch"],
                       "count": v[f"{p}{n}OverloadCount"]}
                      for i, n in enumerate(names)],

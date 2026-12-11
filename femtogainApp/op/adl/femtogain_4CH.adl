@@ -270,7 +270,7 @@ menu {
 		height=34
 	}
 	control {
-		chan="$(P)$(CH1)Gain"
+		chan="$(P)$(CH1)GainValue"
 		clr=14
 		bclr=4
 	}
@@ -400,7 +400,7 @@ menu {
 		height=34
 	}
 	control {
-		chan="$(P)$(CH2)Gain"
+		chan="$(P)$(CH2)GainValue"
 		clr=14
 		bclr=4
 	}
@@ -530,7 +530,7 @@ menu {
 		height=34
 	}
 	control {
-		chan="$(P)$(CH3)Gain"
+		chan="$(P)$(CH3)GainValue"
 		clr=14
 		bclr=4
 	}
@@ -660,7 +660,7 @@ menu {
 		height=34
 	}
 	control {
-		chan="$(P)$(CH4)Gain"
+		chan="$(P)$(CH4)GainValue"
 		clr=14
 		bclr=4
 	}

@@ -2,7 +2,7 @@
 
 ODROID-C5 위에서 FEMTO DLPCA-200 전류 증폭기 4대의 게인(채널당 3비트)을 설정하고
 Overload(채널당 1비트)를 읽는 IOC입니다. Signal Distributor(`sigdist`)의 구조를 그대로 가져왔고
-`devGpio.c`는 sigdist와 바이트 단위로 같습니다. PV 이름은 Rev.1(`FEMTO` IOC)을 따르되, 게인 레코드만 `<S>GainValue` → `<S>Gain`으로 바꿨습니다(2026-11-26).
+`devGpio.c`는 sigdist와 바이트 단위로 같습니다. PV 이름은 Rev.1(`FEMTO` IOC)과 같습니다. 게인 레코드는 2026-11-26부터 `<S>Gain`이었다가 2026-12-11에 Rev.1과 같은 `<S>GainValue`로 되돌렸습니다.
 
 ```
 /usr/local/epics/
@@ -49,7 +49,7 @@ Overload(채널당 1비트)를 읽는 IOC입니다. Signal Distributor(`sigdist`
 
 | PV | 타입 | 설명 |
 |---|---|---|
-| `<P><S>Gain` | mbbo | 게인 선택 0–6 = `E3`…`E9` (문자열은 Rev.1과 같고, 이름은 Rev.1의 `<S>GainValue`에서 변경). 저장하지 않음(IOC 시작 시 항상 E3). 7과 범위 밖 값은 핀에 나가지 않고 직전 값으로 되돌아감 |
+| `<P><S>GainValue` | mbbo | 게인 선택 0–6 = `E3`…`E9` (이름과 문자열 모두 Rev.1과 같음). 저장하지 않음(IOC 시작 시 항상 E3). 7과 범위 밖 값은 핀에 나가지 않고 직전 값으로 되돌아감 |
 | `<P><S>Gain-RB` | mbbi | G0–G2 핀에서 합성한 코드 |
 | `<P><S>GainFactor-RB` | calc | 게인 숫자 값 V/A (저잡음 모드 기준, 코드 7이면 0) |
 | `<P><S>Overload` | bi | Normal / Overload (Rev.1 이름). 0.1 s 폴링, 핀 LOW = Overload |
@@ -93,7 +93,7 @@ femtogainctl console | log | restart | pvs | autosave | web | help
 - 복제: `femtogainctl clone-prep && poweroff` → eMMC 복제 → 각 장비에서 `femtogainctl setup` → `femtogainctl test`.
   - `femtogainctl clone-prep --dry-run`은 아무것도 바꾸지 않고 할 일과 지울 파일 목록만 보여 줍니다.
   - `clone-prep`은 `/boot/config.ini`에서 `spi0` 오버레이가 빠져 있는지 확인하고, 홈 디렉터리의 개발 작업 파일(소스, 백업, 문서, 작업 기록)을 지울지 따로 묻습니다(기본값은 유지).
-- 채널 이름(CH1–CH4, 기본 `Io If It Ir`)은 `femtogainctl chname`이나 웹 UI의 "장비 설정"에서 바꿉니다. 예: `femtogainctl chname 2 If`(한 채널), `femtogainctl chname Io If It Ir`(네 채널 한 번에, 이름을 서로 바꿀 때). PV 이름이 `<PREFIX><이름>Gain`으로 바뀌고 IOC가 재시작되어 전 채널이 E3로 돌아갑니다.
+- 채널 이름(CH1–CH4, 기본 `Io If It Ir`)은 `femtogainctl chname`이나 웹 UI의 "장비 설정"에서 바꿉니다. 예: `femtogainctl chname 2 If`(한 채널), `femtogainctl chname Io If It Ir`(네 채널 한 번에, 이름을 서로 바꿀 때). PV 이름이 `<PREFIX><이름>GainValue`로 바뀌고 IOC가 재시작되어 전 채널이 E3로 돌아갑니다.
 - 게인을 바꾼 직후 0.5초(`ioc.conf`의 `OVL_BLANK`) 동안은 `<S>OverloadLatch`와 `<S>OverloadCount`가 Overload 입력을 무시합니다. 증폭기가 최고 게인으로 들어가거나 나올 때 0.1–0.25초 동안 Overload를 내기 때문입니다. `<S>Overload` 자체는 가리지 않습니다.
 - `tools/install.sh`는 `tools/femtogain-boot-overlay.sh`로 `/boot/config.ini`의 `spi0` 오버레이를 뺍니다. `spi0`가 핀 19/21/23/24(C3_G1, C3_G2, C4_G1, C4_G2)를 잡기 때문이며, 설치 후 재부팅해야 적용됩니다. 부트 파티션이 `/boot`에 마운트되어 있지 않으면 수정하지 않고 오류를 냅니다.
 

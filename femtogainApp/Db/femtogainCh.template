@@ -13,7 +13,8 @@
 #
 # PV name $(P)$(S)Overload and the E3..E9 state strings are inherited from
 # Femto Gain Controller Rev.1 (FEMTO.template).  The gain record is
-# $(P)$(S)Gain (Rev.1: $(P)$(S)GainValue; renamed 2026-11-26).
+# $(P)$(S)GainValue, the same name as Rev.1 (it was $(P)$(S)Gain from
+# 2026-11-26 to 2026-12-11).
 # Records ending in "_" are internal.
 #
 # Gain code (amplifier front panel: GAIN = Remote, low-noise mode)
@@ -24,9 +25,9 @@
 #    3     L  H  H   1e6 V/A        7   H  H  H   undefined — never driven
 
 # =====================================================================
-#  Gain select (user-facing; Rev.1 name was GainValue)
+#  Gain select (user-facing; same name as Rev.1)
 # =====================================================================
-record(mbbo, "$(P)$(S)Gain") {
+record(mbbo, "$(P)$(S)GainValue") {
     field(DESC, "CH$(CH) DLPCA-200 gain select")
     field(DTYP, "Soft Channel")
     field(PINI, "YES")
@@ -51,7 +52,7 @@ record(mbbo, "$(P)$(S)Gain") {
 
 # --- accept codes 0..6 only; anything else never reaches the pins -----
 record(calcout, "$(P)$(S)GainChk_") {
-    field(INPA, "$(P)$(S)Gain NPP NMS")
+    field(INPA, "$(P)$(S)GainValue NPP NMS")
     field(CALC, "A>=0&&A<=6")
     field(OOPT, "When Non-zero")
     field(DOPT, "Use OCAL")
@@ -59,18 +60,18 @@ record(calcout, "$(P)$(S)GainChk_") {
     field(OUT,  "$(P)$(S)GainCode_ PP")
     field(FLNK, "$(P)$(S)GainRej_")
 }
-# --- rejected value: put the last accepted code back into Gain ---
-# ODLY makes the write-back run from a callback after Gain has finished
+# --- rejected value: put the last accepted code back into GainValue ---
+# ODLY makes the write-back run from a callback after GainValue has finished
 # processing (a link put to a record that is still active is ignored).
 record(calcout, "$(P)$(S)GainRej_") {
     field(ODLY, "0.02")
-    field(INPA, "$(P)$(S)Gain NPP NMS")
+    field(INPA, "$(P)$(S)GainValue NPP NMS")
     field(INPB, "$(P)$(S)GainCode_ NPP NMS")
     field(CALC, "A<0||A>6")
     field(OOPT, "When Non-zero")
     field(DOPT, "Use OCAL")
     field(OCAL, "B")
-    field(OUT,  "$(P)$(S)Gain PP")
+    field(OUT,  "$(P)$(S)GainValue PP")
 }
 # Last accepted code.  Always starts at 0 so a bad DEFAULT_GAIN / .sav
 # value falls back to the lowest gain.
@@ -135,7 +136,7 @@ record(calcout, "$(P)$(S)Set2_") {
 
 # =====================================================================
 #  Raw GPIO outputs (74AHCT245 -> DLPCA-200 gain bits).  Debug use:
-#  writing these directly makes Gain and Gain-RB disagree.
+#  writing these directly makes GainValue and Gain-RB disagree.
 # =====================================================================
 record(bo, "$(P)$(S)G0") {
     field(DESC, "CH$(CH) gain LSB")
